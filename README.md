@@ -51,10 +51,12 @@ Este projeto é perfeito para **iniciantes em Python e IA** que querem entender 
 ## 🛠 Tecnologias Utilizadas
 
 - **Python 3.11+** - Linguagem principal
-- **OpenAI API** - Para transcrição (Whisper) e processamento de linguagem natural (GPT-4)
-- **PyAudio** - Para gravação de áudio
+- **OpenAI API** - Para transcrição (Whisper) e processamento de linguagem natural (GPT-4o)
+- **PyAudio** - Para gravação de áudio com controle manual
 - **Pydantic** - Para validação e estruturação de dados
 - **Python-dotenv** - Para gerenciamento de variáveis de ambiente
+- **Wave** - Para manipulação de arquivos de áudio WAV
+- **Playsound** - Para reprodução de áudio
 
 ## 📁 Estrutura do Projeto
 
@@ -132,14 +134,21 @@ python main.py
 
 ### 2. Interaja com o agente
 
-1. **Fale sobre seu dia**: O programa começará a gravar automaticamente
-2. **Conte eventos**: Ex: "Hoje de manhã fui ao médico e à tarde tive uma reunião importante"
-3. **Aguarde o processamento**: O agente irá transcrever e processar sua fala
-4. **Veja o resultado**: Os eventos serão salvos e uma confirmação será exibida
+1. **Pressione Enter para gravar**: O programa aguardará você pressionar Enter para iniciar a gravação
+2. **Fale sobre seu dia**: Após pressionar Enter, você verá um indicador visual de gravação
+3. **Pressione Enter novamente para parar**: Quando terminar de falar, pressione Enter para parar a gravação
+4. **Conte eventos**: Ex: "Hoje de manhã fui ao médico e à tarde tive uma reunião importante"
+5. **Aguarde o processamento**: O agente irá transcrever e processar sua fala
+6. **Veja o resultado**: Os eventos serão salvos e uma confirmação será exibida
 
 ### 3. Exemplo de uso
 ```
-🎤 Gravando... (Fale sobre seus eventos do dia)
+🎤 Press Enter to start recording, press Enter again to stop...
+🎬 Starting recording...
+🔴 Recording ● 
+⏹️  Stopping recording...
+💾 Saving audio file...
+✅ Audio saved successfully: recording_20250115_143022.wav
 
 Você: "Hoje de manhã às 9h fui ao dentista, e à tarde às 15h tive uma reunião com o cliente João"
 
@@ -152,21 +161,36 @@ Você: "Hoje de manhã às 9h fui ao dentista, e à tarde às 15h tive uma reuni
 
 ```mermaid
 graph TD
-    A[Início] --> B[Gravar Áudio]
-    B --> C[Transcrever com Whisper]
-    C --> D[Processar com GPT-4]
-    D --> E[Identificar Eventos]
-    E --> F[Salvar na Memória]
-    F --> G[Exibir Confirmação]
-    G --> B
+    A[Início] --> B[Aguardar Enter]
+    B --> C[Iniciar Gravação]
+    C --> D[Indicador Visual]
+    D --> E[Aguardar Enter para Parar]
+    E --> F[Salvar Áudio com Timestamp]
+    F --> G[Transcrever com Whisper]
+    G --> H[Processar com GPT-4o]
+    H --> I[Identificar Eventos]
+    I --> J[Salvar na Memória]
+    J --> K[Limpar Arquivo de Áudio]
+    K --> L[Exibir Confirmação]
+    L --> B
 ```
+
+### Novas Funcionalidades Implementadas
+
+- **Controle Manual de Gravação**: Agora você controla quando iniciar e parar a gravação pressionando Enter
+- **Indicador Visual**: Feedback visual em tempo real durante a gravação (🔴 Recording ● ○)
+- **Timestamp nos Arquivos**: Arquivos de áudio são salvos com data e hora únicos
+- **Limpeza Automática**: Arquivos de áudio são removidos automaticamente após o processamento
+- **Melhor Tratamento de Erros**: Sistema mais robusto para lidar com problemas de gravação
+- **Suporte a GPT-4o**: Atualização para o modelo mais recente da OpenAI
 
 ### Componentes Principais
 
-1. **record_audio.py**: Grava áudio do microfone e salva como arquivo WAV
-2. **main.py**: Loop principal que coordena todo o processo
-3. **daily_events.py**: Modelo de dados para eventos diários
-4. **memory.json**: Arquivo onde ficam salvos todos os eventos e interações
+1. **record_audio.py**: Grava áudio do microfone com controle manual (Enter para iniciar/parar) e salva como arquivo WAV com timestamp
+2. **main.py**: Loop principal que coordena todo o processo, incluindo limpeza automática de arquivos de áudio
+3. **daily_events.py**: Modelo de dados para eventos diários com validação Pydantic
+4. **basemodel2tool.py**: Conversor de modelos Pydantic para formato de tools da OpenAI
+5. **memory.json**: Arquivo onde ficam salvos todos os eventos e interações
 
 ## 🔧 Personalização
 
@@ -201,6 +225,11 @@ language="en"  # Linha da transcrição
 ### Erro de permissão do microfone
 **macOS**: Vá em Configurações > Privacidade > Microfone e permita o acesso ao Terminal/Python
 
+**Linux**: Certifique-se de que seu usuário está no grupo `audio`:
+```bash
+sudo usermod -a -G audio $USER
+```
+
 ### Erro de instalação do PyAudio
 **macOS**:
 ```bash
@@ -214,9 +243,19 @@ sudo apt-get install portaudio19-dev
 pip install pyaudio
 ```
 
+### Problemas com gravação de áudio
+- **Gravação não inicia**: Verifique se o microfone está funcionando e não está sendo usado por outro aplicativo
+- **Arquivo de áudio não é salvo**: Verifique as permissões de escrita na pasta do projeto
+- **Gravação muito curta**: Aguarde pelo menos 1 segundo antes de parar a gravação
+
 ### API Key inválida
 - Verifique se a chave está correta no arquivo `.env`
 - Confirme se há créditos na sua conta OpenAI
+- Verifique se está usando o modelo correto (GPT-4o)
+
+### Erro de importação de módulos
+- Certifique-se de que está executando o script da pasta `agent-memory/`
+- Verifique se todas as dependências estão instaladas: `pip install -r requirements.txt`
 
 ## 📚 Próximos Passos
 

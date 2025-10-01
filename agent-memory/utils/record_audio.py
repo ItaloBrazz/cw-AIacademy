@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Optional
 import sys
 import select
+import threading
 
 def record_audio() -> Optional[str]:
     """Records audio from microphone when user presses Enter and stops when Enter is pressed again.
@@ -20,6 +21,18 @@ def record_audio() -> Optional[str]:
     audio = pyaudio.PyAudio()
     frames = []
     recording = False
+    stop_visual = False
+    
+    def visual_feedback():
+        """Shows visual feedback while recording"""
+        symbols = ['●', '○', '●', '○']
+        i = 0
+        while recording and not stop_visual:
+            print(f"\r🔴 Recording {symbols[i % len(symbols)]} ", end='', flush=True)
+            i += 1
+            time.sleep(0.5)
+        if recording:  # Only print newline if we were recording
+            print()  # New line after recording stops
     
     def callback(in_data, frame_count, time_info, status):
         if recording:
@@ -37,7 +50,9 @@ def record_audio() -> Optional[str]:
         )
         
         stream.start_stream()
-        print("Press Enter to start recording, press Enter again to stop...")
+        print("🎤 Press Enter to start recording, press Enter again to stop...")
+        
+        visual_thread = None
         
         while True:
             # Check if Enter key was pressed
@@ -45,8 +60,15 @@ def record_audio() -> Optional[str]:
                 sys.stdin.readline()
                 if not recording:
                     recording = True
-                    print("Recording...")
+                    stop_visual = False
+                    print("🎬 Starting recording...")
+                    # Start visual feedback in a separate thread
+                    visual_thread = threading.Thread(target=visual_feedback, daemon=True)
+                    visual_thread.start()
                 else:
+                    print("\n⏹️  Stopping recording...")
+                    stop_visual = True
+                    recording = False
                     break
             time.sleep(0.1)  # Reduce CPU usage
                 
@@ -56,12 +78,14 @@ def record_audio() -> Optional[str]:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"recording_{timestamp}.wav"
         
+        print("💾 Saving audio file...")
         with wave.open(filename, 'wb') as wf:
             wf.setnchannels(CHANNELS)
             wf.setsampwidth(audio.get_sample_size(FORMAT))
             wf.setframerate(RATE)
             wf.writeframes(b''.join(frames))
             
+        print(f"✅ Audio saved successfully: {filename}")
         return filename
         
     finally:
